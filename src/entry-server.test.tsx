@@ -24,6 +24,16 @@ describe('prerendered HTML (what search engines read before any JavaScript runs)
     }
   });
 
+  it('shows a password form, and none of the text, for a protected case', () => {
+    const out = render('/work/ssrp-dashboards');
+    expect(out).toMatch(/<h1[^>]*>Enrollment Dashboards for Clinical Trials<\/h1>/);
+    expect(out).toContain('This case study is protected');
+    expect(out).toMatch(/<input[^>]*type="password"/);
+    expect(out).not.toContain('The problem');
+    expect(render('/pt-br/work/ssrp-dashboards', 'pt')).toContain('Este case é protegido');
+    expect(render('/')).toContain('Password protected');
+  });
+
   it('has the hire page story and the whole form, so it works before JavaScript loads', () => {
     const out = render('/hire');
     expect(out).toMatch(/<h1[^>]*>Let’s make your idea real\.<\/h1>/);

@@ -34,6 +34,12 @@ export const UI = {
     nextLabel: 'Next case · CH 02·{n}',
     /** `{alt}` is the image's alt text */
     open: '{alt} (open full size)',
+    /** a password-protected case: the chip on its card, then the form on its page */
+    locked: 'Password protected',
+    lockedTitle: 'This case study is protected',
+    lockedText: 'It shows client work under a confidentiality agreement. Enter the password I sent you, or ask me for it below.',
+    password: 'Password', unlock: 'Unlock', unlocking: 'Unlocking…',
+    wrong: 'That password didn’t work. Check it and try again.',
   },
   /** the chips on case cards and pages, by the typed value (src/content/cases/types.ts) */
   models: { 'B2C': 'B2C', 'B2B': 'B2B', 'B2B2C': 'B2B2C', 'B2B + B2C': 'B2B + B2C' } satisfies Record<Model, string>,

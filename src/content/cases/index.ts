@@ -7,6 +7,7 @@ import * as photo from './photo-editing';
 import * as tempo from './tempo-landing-page';
 import * as roofsilo from './roofsilo';
 import * as sophia from './sophia-mental-health';
+import * as ssrp from './ssrp-dashboards';
 
 const strip = (s: string) => s.replace(/^@/, '').replace(/ @/g, ' ');
 
@@ -38,6 +39,21 @@ export const CASES: CaseStudy[] = [
     subtitle: roofsilo.original.subtitle,
     meta: { ...roofsilo.meta },
     card: roofsilo.card, cover: roofsilo.cover, body: roofsilo.body,
+  },
+  {
+    slug: 'ssrp-dashboards',
+    title: ssrp.original.title,
+    client: 'Syneos Health',
+    industry: 'Clinical trials', model: 'B2B', platforms: ['Web · desktop'],
+    summary: 'Two dashboards that show if a clinical trial is enrolling patients on plan: one for the team running the whole trial, one for each research site. This case is password-protected.',
+    role: 'Senior Product Designer',
+    result: 'Two role-based dashboards, launched',
+    // the problem, outcome, cover and body are in the encrypted payload (see ./ssrp-dashboards.ts)
+    problem: '', outcome: '',
+    subtitle: ssrp.original.subtitle,
+    meta: { ...ssrp.meta },
+    card: ssrp.card, cover: ssrp.card, body: [],
+    locked: ssrp.locked,
   },
   {
     slug: 'promotions-discoverability',

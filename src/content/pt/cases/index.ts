@@ -8,9 +8,10 @@ import * as photo from './photo-editing';
 import * as tempo from './tempo-landing-page';
 import * as roofsilo from './roofsilo';
 import * as sophia from './sophia-mental-health';
+import * as ssrp from './ssrp-dashboards';
 
 const strip = (s: string) => s.replace(/^@/, '').replace(/ @/g, ' ');
-const [enTempo, enRoofsilo, enPromotions, enBenefits, enPhoto, enSophia] = EN;
+const [enTempo, enRoofsilo, enSsrp, enPromotions, enBenefits, enPhoto, enSophia] = EN;
 
 export const CASES: CaseStudy[] = [
   {
@@ -37,6 +38,17 @@ export const CASES: CaseStudy[] = [
     subtitle: roofsilo.original.subtitle,
     meta: { ...roofsilo.meta },
     body: roofsilo.body,
+  },
+  {
+    ...enSsrp,
+    title: ssrp.original.title,
+    industry: 'Estudos clínicos',
+    summary: 'Dois dashboards que mostram se um estudo clínico está recrutando pacientes dentro do plano: um para o time que conduz o estudo inteiro, um para cada site de pesquisa. Este case é protegido por senha.',
+    role: 'Product Designer Sênior',
+    result: 'Dois dashboards por perfil, lançados',
+    subtitle: ssrp.original.subtitle,
+    meta: { ...ssrp.meta },
+    locked: ssrp.locked,
   },
   {
     ...enPromotions,

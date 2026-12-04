@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { caseBySlug, caseNumber } from '../content/cases';
 import { caseChips, type Block, type CaseStudy as Case } from '../content/cases/types';
 import { caseTitle } from '../content/seo';
 import { fmt, useCopy, useLocalize } from '../i18n/copy';
+import { openCase } from '../lib/locked';
 import { FINE_POINTER, REDUCE } from '../lib/motion';
 import { R } from '../lib/reveal';
 import { TL, type TVApi } from '../lib/tv';
 import { Contact } from '../components/Contact';
-import { ArrowIcon } from '../components/Icons';
+import { ArrowIcon, LockIcon } from '../components/Icons';
 import { PrototypeEmbed } from '../components/PrototypeEmbed';
 import { Rich } from '../components/Rich';
 import { Screen } from '../components/Screen';
@@ -94,7 +95,8 @@ function NextCase({ c, n }: { c: Case; n: number }) {
   );
 }
 
-function CaseStudyPage({ c }: { c: Case }) {
+/** `gate`: shown in place of the summary and the body (the password form of a protected case). */
+function CaseStudyPage({ c, gate }: { c: Case; gate?: ReactNode }) {
   const { ui, cases } = useCopy(), localize = useLocalize();
   const n = caseNumber(c, cases);
   const next = cases[n % cases.length];
@@ -121,16 +123,18 @@ function CaseStudyPage({ c }: { c: Case }) {
           <Screen className="case-cover" image={c.cover} channel={`CH 02·${n}`} client={c.client} n={n} eager threshold={0.05} />
         </header>
 
-        <section className="case-brief" aria-label={ui.case.summary}>
-          <R className="brief-item"><span className="label">{ui.case.problem}</span><p className="brief-text">{c.problem}</p></R>
-          <R className="brief-item" d={120}><span className="label">{ui.case.result}</span><p className="brief-text">{c.outcome}</p></R>
-          <R className="brief-tags" d={200}>{caseChips(c, ui).map(t => <span className="tag" key={t}>{t}</span>)}</R>
-        </section>
+        {gate ?? <>
+          <section className="case-brief" aria-label={ui.case.summary}>
+            <R className="brief-item"><span className="label">{ui.case.problem}</span><p className="brief-text">{c.problem}</p></R>
+            <R className="brief-item" d={120}><span className="label">{ui.case.result}</span><p className="brief-text">{c.outcome}</p></R>
+            <R className="brief-tags" d={200}>{caseChips(c, ui).map(t => <span className="tag" key={t}>{t}</span>)}</R>
+          </section>
 
-        <div className={`case-body${toc.length > 1 ? '' : ' no-toc'}`}>
-          {toc.length > 1 && <Toc items={toc} />}
-          <article className="prose">{c.body.map((b, i) => <BlockView key={i} b={b} />)}</article>
-        </div>
+          <div className={`case-body${toc.length > 1 ? '' : ' no-toc'}`}>
+            {toc.length > 1 && <Toc items={toc} />}
+            <article className="prose">{c.body.map((b, i) => <BlockView key={i} b={b} />)}</article>
+          </div>
+        </>}
 
         <NextCase c={next} n={caseNumber(next, cases)} />
         <Contact />
@@ -139,10 +143,63 @@ function CaseStudyPage({ c }: { c: Case }) {
   );
 }
 
+/** Where a password that worked is kept for the visit, so the other language and a reload open without asking again. */
+export const PASS_KEY = 'case-pass';
+const remembered = () => { try { return sessionStorage.getItem(PASS_KEY); } catch { return null; } };
+const remember = (p: string) => { try { sessionStorage.setItem(PASS_KEY, p); } catch { /* private mode: ask again next time */ } };
+
+/** A password-protected case: the public hero and a password form. The right password decrypts the text and the
+ *  images in the browser (src/lib/locked.ts) and the page becomes the full case. */
+function LockedCase({ c }: { c: Case & { locked: { src: string } } }) {
+  const { ui } = useCopy(), t = ui.case;
+  const [open, setOpen] = useState<Case | null>(null);
+  const [status, setStatus] = useState<'idle' | 'busy' | 'wrong'>('idle');
+  const [value, setValue] = useState('');
+  const id = useId();
+
+  const unlock = async (password: string, quiet = false) => {
+    setStatus('busy');
+    try {
+      const load = async (src: string) => {
+        const r = await fetch(src);
+        if (!r.ok) throw new Error(`${src}: ${r.status}`);
+        return new Uint8Array(await r.arrayBuffer());
+      };
+      const content = await openCase<Block[]>(password, c.locked.src, load, b => URL.createObjectURL(new Blob([new Uint8Array(b)], { type: 'image/webp' })));
+      remember(password);
+      setOpen({ ...c, ...content });
+    } catch {
+      setStatus(quiet ? 'idle' : 'wrong');
+    }
+  };
+  useEffect(() => { const p = remembered(); if (p) void unlock(p, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (open) return <CaseStudyPage c={open} />;
+  const submit = (e: FormEvent) => { e.preventDefault(); if (value && status !== 'busy') void unlock(value); };
+  return (
+    <CaseStudyPage c={c} gate={
+      <section className="case-lock" aria-labelledby={`${id}-h`}>
+        <span className="case-lock-icon" aria-hidden="true"><LockIcon size={28} /></span>
+        <h2 className="h-2" id={`${id}-h`}>{t.lockedTitle}</h2>
+        <p className="muted">{t.lockedText}</p>
+        <form className="case-lock-form" onSubmit={submit}>
+          <div className="field">
+            <label htmlFor={`${id}-p`}>{t.password}</label>
+            <input id={`${id}-p`} type="password" name="password" autoComplete="off" value={value} onChange={e => { setValue(e.target.value); if (status === 'wrong') setStatus('idle'); }}
+              aria-invalid={status === 'wrong' || undefined} aria-describedby={status === 'wrong' ? `${id}-e` : undefined} />
+            {status === 'wrong' && <span className="field-err" id={`${id}-e`} role="alert">{t.wrong}</span>}
+          </div>
+          <button className="btn primary" type="submit" disabled={status === 'busy'}>{status === 'busy' ? t.unlocking : t.unlock}</button>
+        </form>
+      </section>
+    } />
+  );
+}
+
 export function CaseStudy() {
   const { slug } = useParams();
   const { cases } = useCopy();
   const c = caseBySlug(slug, cases);
   if (!c) return <NotFound />;
-  return <CaseStudyPage key={c.slug} c={c} />;
+  return c.locked ? <LockedCase key={c.slug} c={{ ...c, locked: c.locked }} /> : <CaseStudyPage key={c.slug} c={c} />;
 }

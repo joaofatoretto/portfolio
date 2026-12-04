@@ -9,6 +9,12 @@ export const ArrowIcon = ({ dir = 'up-right' }: { dir?: 'up-right' | 'left' }) =
   </svg>
 );
 
+export const LockIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M3 7.5 H13 V14 H3 Z M5.5 7.5 V5 a2.5 2.5 0 0 1 5 0 V7.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+  </svg>
+);
+
 /** Mark (40px) + name. design.md §3 "Lockup". */
 export const Lockup = () => (
   <Link className="lockup" to="/">

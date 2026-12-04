@@ -33,6 +33,11 @@ export const UI: typeof EN = {
     nextLabel: 'Próximo case · CH 02·{n}',
     /** `{alt}` is the image's alt text */
     open: '{alt} (abrir em tamanho real)',
+    locked: 'Protegido por senha',
+    lockedTitle: 'Este case é protegido',
+    lockedText: 'Ele mostra um trabalho para cliente sob acordo de confidencialidade. Digite a senha que eu enviei para você, ou peça para mim logo abaixo.',
+    password: 'Senha', unlock: 'Abrir', unlocking: 'Abrindo…',
+    wrong: 'Essa senha não funcionou. Confira e tente de novo.',
   },
   /** B2B/B2C are said the same way in Portuguese */
   models: { ...EN.models },

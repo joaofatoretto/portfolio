@@ -43,6 +43,9 @@ export type CaseStudy = {
   card: Image;
   cover: Image;
   body: CaseBody;
+  /** A password-protected case (src/lib/locked.ts). `src` is this language's encrypted payload: it holds the problem,
+   *  the outcome, the cover and the body, so here those stay empty (`cover` repeats `card`) until the reader unlocks it. */
+  locked?: { src: string };
 };
 
 /** Chips in display order: industry, model, then platforms. */

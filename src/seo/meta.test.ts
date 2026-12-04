@@ -29,8 +29,8 @@ describe('site metadata for link previews', () => {
 });
 
 describe('one page per URL, for search engines', () => {
-  it('has a page for home, every case study and hiring me for a project', () => {
-    expect(PAGES.map(p => p.path)).toEqual(['/', ...CASES.map(c => `/work/${c.slug}`), '/hire']);
+  it('has a page for home, every open case study and hiring me for a project', () => {
+    expect(PAGES.map(p => p.path)).toEqual(['/', ...CASES.filter(c => !c.locked).map(c => `/work/${c.slug}`), '/hire']);
   });
 
   it('describes the hire page as a service', () => {
@@ -100,6 +100,15 @@ describe('one page per URL, for search engines', () => {
     expect(renderSitemap()).not.toContain('/hire/thanks');
   });
 
+  it('prerenders a password-protected case but keeps it out of the index and the sitemap', () => {
+    const locked = unlistedFor('en').find(p => p.path === '/work/ssrp-dashboards')!;
+    expect(locked.noindex).toBe(true);
+    expect(renderHead(locked)).toContain('<meta name="robots" content="noindex" />');
+    expect(unlistedFor('pt').map(p => p.path)).toContain('/pt-br/work/ssrp-dashboards');
+    expect(PAGES.map(p => p.path)).not.toContain('/work/ssrp-dashboards');
+    expect(renderSitemap()).not.toContain('ssrp-dashboards');
+  });
+
   it('lists every page in both languages in the sitemap, and nothing else', () => {
     const xml = renderSitemap();
     for (const p of ALL_PAGES) expect(xml).toContain(`<loc>${SITE.origin}${p.path}</loc>`);
@@ -112,10 +121,10 @@ const ptPage = (path: string) => pt.find(p => p.path === path)!;
 
 describe('the same pages in Portuguese', () => {
   it('mirrors every English page under /pt-br', () => {
-    expect(pt.map(p => p.path)).toEqual(['/pt-br', ...CASES.map(c => `/pt-br/work/${c.slug}`), '/pt-br/hire']);
+    expect(pt.map(p => p.path)).toEqual(['/pt-br', ...CASES.filter(c => !c.locked).map(c => `/pt-br/work/${c.slug}`), '/pt-br/hire']);
     expect(pt.every(p => p.locale === 'pt')).toBe(true);
     expect(PAGES.every(p => p.locale === 'en')).toBe(true);
-    expect(unlistedFor('pt').map(p => p.path)).toEqual(['/pt-br/hire/thanks']);
+    expect(unlistedFor('pt').map(p => p.path)).toEqual(['/pt-br/hire/thanks', '/pt-br/work/ssrp-dashboards']);
     expect(unlistedFor('pt')[0].noindex).toBe(true);
   });
 

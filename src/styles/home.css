@@ -212,3 +212,6 @@ html:not(.motion) .hero-ch { opacity: 0; }
   .scroll-tip .track i { animation: none; transform: translateY(14px); }
   .case h3 span { transition: none; }
 }
+
+/* a password-protected case: the lock chip leads the card's chips */
+.tag-lock { gap: 6px; border-color: var(--fg-primary); color: var(--fg-primary); }

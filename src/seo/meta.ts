@@ -46,7 +46,9 @@ function casePage(c: CaseStudy, locale: Locale): Page {
   const path = localize(`/work/${c.slug}`, locale), url = absolute(path), seo = COPY[locale].seo;
   return {
     path, locale, title: caseTitle(c), description: c.summary, imageAlt: seo.imageAlt, type: 'article',
-    jsonLd: [
+    // a password-protected case stays out of search results and the sitemap
+    ...(c.locked ? { noindex: true as const } : {}),
+    jsonLd: c.locked ? [] : [
       { '@type': 'Article', headline: c.title, description: c.summary, url, image: SITE.origin + c.cover.src,
         author: { '@type': 'Person', name: SITE.name, url: SITE.origin }, inLanguage: LOCALES[locale].lang },
       { '@type': 'BreadcrumbList', itemListElement: [
@@ -70,7 +72,7 @@ export function pagesFor(locale: Locale): Page[] {
   return [
     { path: home, locale, title: seo.title, description: seo.description, imageAlt: seo.imageAlt, type: 'website',
       jsonLd: [person, { '@type': 'WebSite', name: SITE.name, url: SITE.origin, inLanguage }] },
-    ...copy.cases.map(c => casePage(c, locale)),
+    ...copy.cases.filter(c => !c.locked).map(c => casePage(c, locale)),
     {
       path: hire, locale, title: seo.hire.title, description: seo.hire.description, imageAlt: seo.imageAlt, type: 'website',
       jsonLd: [
@@ -97,7 +99,7 @@ function thanksPage(locale: Locale): Page {
 }
 
 /** Prerendered like the indexable pages, but left out of the sitemap and the index. */
-export const unlistedFor = (locale: Locale): Page[] => [thanksPage(locale)];
+export const unlistedFor = (locale: Locale): Page[] => [thanksPage(locale), ...COPY[locale].cases.filter(c => c.locked).map(c => casePage(c, locale))];
 
 /** English pages: what `PAGES` and `UNLISTED` have always meant. */
 export const PAGES: Page[] = pagesFor('en');

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CASES } from '.';
 import { CASES as PT_CASES } from '../pt/cases';
@@ -22,7 +22,7 @@ describe('case studies content', () => {
     for (const src of images) expect(existsSync(pub(src)), src).toBe(true);
   });
 
-  it.each(CASES.map(c => [c.slug, c] as const))('%s: has the 20-second summary and alt text', (_, c) => {
+  it.each(CASES.filter(c => !c.locked).map(c => [c.slug, c] as const))('%s: has the 20-second summary and alt text', (_, c) => {
     expect(c.problem.length).toBeGreaterThan(20);
     expect(c.outcome.length).toBeGreaterThan(20);
     for (const b of c.body) if (b.type === 'img') expect(b.alt.trim()).not.toBe('');
@@ -32,11 +32,23 @@ describe('case studies content', () => {
     expect(CASES.map(caseTags)).toEqual([
       ['AI SaaS', 'B2B + B2C', 'Landing page · desktop'],
       ['Roofing', 'B2B', 'Web · desktop'],
+      ['Clinical trials', 'B2B', 'Web · desktop'],
       ['E-commerce', 'B2C', 'Native app', 'Web admin'],
       ['Fintech', 'B2B2C', 'Native app', 'Web · mobile + desktop'],
       ['Weddings', 'B2C', 'Web · mobile + desktop'],
       ['Mental health', 'B2C', 'Web · mobile + desktop'],
     ]);
+  });
+
+  it('keeps a password-protected case out of this public repo: only encrypted files, in both languages', () => {
+    const lockedCases = [...CASES, ...PT_CASES].filter(c => c.locked);
+    expect(lockedCases.map(c => c.locked!.src)).toEqual(['/cases/ssrp-dashboards/en.lock', '/cases/ssrp-dashboards/pt.lock']);
+    for (const c of lockedCases) {
+      expect([c.problem, c.outcome, c.body]).toEqual(['', '', []]);
+      expect(c.cover).toEqual(c.card);
+      const payload = readFileSync(pub(c.locked!.src)).toString('latin1');
+      for (const plain of ['At-Risk', 'SSRP', '"body"', 'Figma Make']) expect(payload).not.toContain(plain);
+    }
   });
 
   it('only embeds Figma prototypes', () => {
