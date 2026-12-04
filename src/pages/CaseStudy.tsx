@@ -243,12 +243,14 @@ function LockedCase({ c }: { c: Case & { locked: { src: string } } }) {
       } />
       {asking && (
         <div className="case-lock-modal stage" role="dialog" aria-modal="true" aria-labelledby={`${id}-m-h`} ref={dialog}>
-          <a className="back case-lock-back" href={localize('/#work')}><ArrowIcon dir="left" /> {t.all}</a>
+          <div className="case-lock-col">
+          <a className="btn ghost case-lock-back" href={localize('/#work')}><ArrowIcon dir="left" /> {t.all}</a>
           <div className="case-lock-box">
             <span className="label">{fmt(t.study, { n: pad(caseNumber(c, cases)), client: c.client })}</span>
             <LockPrompt id={`${id}-m`} value={value} status={status} onChange={change} onSubmit={submit} focus>
               <button className="case-lock-skip" type="button" onClick={() => setAsking(false)}>{t.lockedSkip}</button>
             </LockPrompt>
+          </div>
           </div>
         </div>
       )}
