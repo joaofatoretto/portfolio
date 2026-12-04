@@ -218,3 +218,30 @@ describe('language switch', () => {
     expect(within(document.querySelector('footer')!).getByRole('link', { name: pt.ui.footer.top })).toHaveAttribute('href', '/pt-br/#top'.replace('/#', '#'));
   });
 });
+
+describe('a password-protected case', () => {
+  afterEach(() => { sessionStorage.clear(); document.documentElement.style.overflow = ''; });
+
+  it('asks for the password in a full-screen dialog, and goes on to the public page without it', async () => {
+    at('/work/ssrp-dashboards');
+    const dialog = await screen.findByRole('dialog', { name: 'This case study is protected' });
+    expect(within(dialog).getByLabelText('Password')).toHaveFocus();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continue without the password/ }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.documentElement.style.overflow).toBe('');
+    // the page keeps the form, in its box, and still none of the case
+    const box = document.querySelector('.case-lock .case-lock-box')!;
+    expect(within(box as HTMLElement).getByLabelText('Password')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Enrollment Dashboards for Clinical Trials' })).toBeInTheDocument();
+    expect(document.querySelector('.prose')).toBeNull();
+  });
+
+  it('closes the dialog with Escape', async () => {
+    at('/work/ssrp-dashboards');
+    await screen.findByRole('dialog');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

@@ -148,14 +148,47 @@ export const PASS_KEY = 'case-pass';
 const remembered = () => { try { return sessionStorage.getItem(PASS_KEY); } catch { return null; } };
 const remember = (p: string) => { try { sessionStorage.setItem(PASS_KEY, p); } catch { /* private mode: ask again next time */ } };
 
-/** A password-protected case: the public hero and a password form. The right password decrypts the text and the
- *  images in the browser (src/lib/locked.ts) and the page becomes the full case. */
+type LockStatus = 'idle' | 'busy' | 'wrong';
+
+/** The words and the password form of a protected case. It appears twice: in the full-screen dialog a visitor meets
+ *  first, and in the box on the page for anyone who went on without the password. */
+function LockPrompt({ id, value, status, onChange, onSubmit, focus, children }: {
+  id: string; value: string; status: LockStatus; onChange: (v: string) => void; onSubmit: (e: FormEvent) => void; focus?: boolean; children?: ReactNode;
+}) {
+  const t = useCopy().ui.case;
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (focus) input.current?.focus({ preventScroll: true }); }, [focus]);
+  return (
+    <>
+      <span className="case-lock-icon" aria-hidden="true"><LockIcon size={28} /></span>
+      <h2 className="h-2" id={`${id}-h`}>{t.lockedTitle}</h2>
+      <p className="muted">{t.lockedText}</p>
+      <form className="case-lock-form" onSubmit={onSubmit}>
+        <div className="field">
+          <label htmlFor={`${id}-p`}>{t.password}</label>
+          <input ref={input} id={`${id}-p`} type="password" name="password" autoComplete="off" value={value} onChange={e => onChange(e.target.value)}
+            aria-invalid={status === 'wrong' || undefined} aria-describedby={status === 'wrong' ? `${id}-e` : undefined} />
+          {status === 'wrong' && <span className="field-err" id={`${id}-e`} role="alert">{t.wrong}</span>}
+        </div>
+        <button className="btn primary" type="submit" disabled={status === 'busy'}>{status === 'busy' ? t.unlocking : t.unlock}</button>
+      </form>
+      {children}
+    </>
+  );
+}
+
+/** A password-protected case. A visitor first meets a full-screen dialog asking for the password. The right password
+ *  decrypts the text and the images in the browser (src/lib/locked.ts) and the page becomes the full case; "continue
+ *  without it" shows the public hero and the same form in a box. Either way the page mounts only after the choice,
+ *  so its opening animation plays when the reader can see it. Without JavaScript, the page is the hero and the box. */
 function LockedCase({ c }: { c: Case & { locked: { src: string } } }) {
-  const { ui } = useCopy(), t = ui.case;
+  const { ui, cases } = useCopy(), t = ui.case;
   const [open, setOpen] = useState<Case | null>(null);
-  const [status, setStatus] = useState<'idle' | 'busy' | 'wrong'>('idle');
+  const [asking, setAsking] = useState(false);
+  const [status, setStatus] = useState<LockStatus>('idle');
   const [value, setValue] = useState('');
   const id = useId();
+  const dialog = useRef<HTMLDivElement>(null);
 
   const unlock = async (password: string, quiet = false) => {
     setStatus('busy');
@@ -168,31 +201,57 @@ function LockedCase({ c }: { c: Case & { locked: { src: string } } }) {
       const content = await openCase<Block[]>(password, c.locked.src, load, b => URL.createObjectURL(new Blob([new Uint8Array(b)], { type: 'image/webp' })));
       remember(password);
       setOpen({ ...c, ...content });
+      setAsking(false);
     } catch {
       setStatus(quiet ? 'idle' : 'wrong');
+      if (quiet) setAsking(true);
     }
   };
-  useEffect(() => { const p = remembered(); if (p) void unlock(p, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // on arrival: a password that worked earlier in this visit opens the case; otherwise ask for it
+  useEffect(() => { const p = remembered(); if (p) void unlock(p, true); else setAsking(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (open) return <CaseStudyPage c={open} />;
+  // while the dialog is up: the page behind doesn't scroll, Escape goes on without the password, Tab stays inside
+  useEffect(() => {
+    if (!asking) return;
+    const root = document.documentElement, was = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setAsking(false); return; }
+      if (e.key !== 'Tab' || !dialog.current) return;
+      const stops = [...dialog.current.querySelectorAll<HTMLElement>('input, button:not(:disabled)')];
+      const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+      if (e.shiftKey && (at === first || !dialog.current.contains(at))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === last || !dialog.current.contains(at))) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { root.style.overflow = was; document.removeEventListener('keydown', onKey); };
+  }, [asking]);
+
   const submit = (e: FormEvent) => { e.preventDefault(); if (value && status !== 'busy') void unlock(value); };
+  const change = (v: string) => { setValue(v); if (status === 'wrong') setStatus('idle'); };
+
+  if (open) return <CaseStudyPage key="open" c={open} />;
   return (
-    <CaseStudyPage c={c} gate={
-      <section className="case-lock" aria-labelledby={`${id}-h`}>
-        <span className="case-lock-icon" aria-hidden="true"><LockIcon size={28} /></span>
-        <h2 className="h-2" id={`${id}-h`}>{t.lockedTitle}</h2>
-        <p className="muted">{t.lockedText}</p>
-        <form className="case-lock-form" onSubmit={submit}>
-          <div className="field">
-            <label htmlFor={`${id}-p`}>{t.password}</label>
-            <input id={`${id}-p`} type="password" name="password" autoComplete="off" value={value} onChange={e => { setValue(e.target.value); if (status === 'wrong') setStatus('idle'); }}
-              aria-invalid={status === 'wrong' || undefined} aria-describedby={status === 'wrong' ? `${id}-e` : undefined} />
-            {status === 'wrong' && <span className="field-err" id={`${id}-e`} role="alert">{t.wrong}</span>}
+    <>
+      {/* a new key once the dialog closes: the page mounts again, so the cover tunes in in front of the reader */}
+      <CaseStudyPage key={asking ? 'behind' : 'page'} c={c} gate={
+        <section className="case-lock" aria-labelledby={`${id}-h`}>
+          <div className="case-lock-box">
+            {!asking && <LockPrompt id={id} value={value} status={status} onChange={change} onSubmit={submit} />}
           </div>
-          <button className="btn primary" type="submit" disabled={status === 'busy'}>{status === 'busy' ? t.unlocking : t.unlock}</button>
-        </form>
-      </section>
-    } />
+        </section>
+      } />
+      {asking && (
+        <div className="case-lock-modal stage" role="dialog" aria-modal="true" aria-labelledby={`${id}-m-h`} ref={dialog}>
+          <div className="case-lock-box">
+            <span className="label">{fmt(t.study, { n: pad(caseNumber(c, cases)), client: c.client })}</span>
+            <LockPrompt id={`${id}-m`} value={value} status={status} onChange={change} onSubmit={submit} focus>
+              <button className="case-lock-skip" type="button" onClick={() => setAsking(false)}>{t.lockedSkip}</button>
+            </LockPrompt>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

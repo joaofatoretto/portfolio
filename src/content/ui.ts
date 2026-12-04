@@ -37,9 +37,11 @@ export const UI = {
     /** a password-protected case: the chip on its card, then the form on its page */
     locked: 'Password protected',
     lockedTitle: 'This case study is protected',
-    lockedText: 'It shows client work under a confidentiality agreement. Enter the password I sent you, or ask me for it below.',
+    lockedText: 'It shows client work under a confidentiality agreement. Enter the password I sent you. Don’t have it? Email me and I’ll send it.',
     password: 'Password', unlock: 'Unlock', unlocking: 'Unlocking…',
     wrong: 'That password didn’t work. Check it and try again.',
+    /** leaves the full-screen password dialog: the page then shows only the public part */
+    lockedSkip: 'Continue without the password',
   },
   /** the chips on case cards and pages, by the typed value (src/content/cases/types.ts) */
   models: { 'B2C': 'B2C', 'B2B': 'B2B', 'B2B2C': 'B2B2C', 'B2B + B2C': 'B2B + B2C' } satisfies Record<Model, string>,

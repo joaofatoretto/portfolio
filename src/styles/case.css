@@ -82,9 +82,18 @@
 @media (max-width: 860px) { .next-case { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .case-ch { animation: none; opacity: 0; } }
 
-/* Password-protected case: the form that stands where the summary and the body will be */
-.case-lock { display: grid; justify-items: start; gap: 16px; max-width: 560px; padding-block: clamp(48px, 6vw, 80px); }
+/* Password-protected case: a full-screen dialog asks for the password on arrival; the same form then stands in a
+   box where the summary and the body will be. The dialog sits over the nav (30) and under the channel static (40). */
+.case-lock { display: grid; justify-items: center; padding-block: clamp(48px, 6vw, 80px); }
+.case-lock-box { display: grid; justify-items: center; gap: 16px; width: min(100%, 600px); padding: clamp(28px, 5vw, 56px); border: 1px solid var(--line-strong); background: var(--bg); text-align: center; }
+.case-lock-box:empty { visibility: hidden; min-height: 320px; }
+.case-lock-box p { margin: 0; text-wrap: balance; }
 .case-lock-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--line-strong); }
-.case-lock-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; width: 100%; margin-top: 8px; }
+.case-lock-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; width: 100%; margin-top: 8px; text-align: left; }
 .case-lock-form .btn { margin-top: 30px; }
+.case-lock-modal { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; padding: var(--g); overflow-y: auto; animation: case-lock-in var(--dur-base) var(--ease-signal) both; }
+.case-lock-skip { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 4px; border: 0; background: none; color: var(--fg-secondary, var(--fg-tertiary)); font: 500 15px/24px var(--font-display); cursor: pointer; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--line-strong); }
+.case-lock-skip:hover { color: var(--fg-primary); text-decoration-color: currentColor; }
+@keyframes case-lock-in { from { opacity: 0; } }
 @media (max-width: 520px) { .case-lock-form { grid-template-columns: minmax(0, 1fr); } .case-lock-form .btn { margin-top: 0; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .case-lock-modal { animation: none; } }

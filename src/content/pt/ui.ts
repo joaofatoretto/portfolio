@@ -35,9 +35,10 @@ export const UI: typeof EN = {
     open: '{alt} (abrir em tamanho real)',
     locked: 'Protegido por senha',
     lockedTitle: 'Este case é protegido',
-    lockedText: 'Ele mostra um trabalho para cliente sob acordo de confidencialidade. Digite a senha que eu enviei para você, ou peça para mim logo abaixo.',
+    lockedText: 'Ele mostra um trabalho para cliente sob acordo de confidencialidade. Digite a senha que eu enviei para você. Não tem? Me escreva que eu envio.',
     password: 'Senha', unlock: 'Abrir', unlocking: 'Abrindo…',
     wrong: 'Essa senha não funcionou. Confira e tente de novo.',
+    lockedSkip: 'Continuar sem a senha',
   },
   /** B2B/B2C are said the same way in Portuguese */
   models: { ...EN.models },
