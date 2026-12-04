@@ -4,7 +4,7 @@ import { caseBySlug, caseNumber } from '../content/cases';
 import { caseChips, type Block, type CaseStudy as Case } from '../content/cases/types';
 import { caseTitle } from '../content/seo';
 import { fmt, useCopy, useLocalize } from '../i18n/copy';
-import { openCase } from '../lib/locked';
+import { loadLocked, openCase } from '../lib/locked';
 import { FINE_POINTER, REDUCE } from '../lib/motion';
 import { R } from '../lib/reveal';
 import { TL, type TVApi } from '../lib/tv';
@@ -193,12 +193,7 @@ function LockedCase({ c }: { c: Case & { locked: { src: string } } }) {
   const unlock = async (password: string, quiet = false) => {
     setStatus('busy');
     try {
-      const load = async (src: string) => {
-        const r = await fetch(src);
-        if (!r.ok) throw new Error(`${src}: ${r.status}`);
-        return new Uint8Array(await r.arrayBuffer());
-      };
-      const content = await openCase<Block[]>(password, c.locked.src, load, b => URL.createObjectURL(new Blob([new Uint8Array(b)], { type: 'image/webp' })));
+      const content = await openCase<Block[]>(password, c.locked.src, loadLocked, b => URL.createObjectURL(new Blob([new Uint8Array(b)], { type: 'image/webp' })));
       remember(password);
       setOpen({ ...c, ...content });
       setAsking(false);

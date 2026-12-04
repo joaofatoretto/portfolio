@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { openCase, openPayload, seal, sealPayload, unseal } from './locked';
+import { loadLocked, openCase, openPayload, seal, sealPayload, unseal } from './locked';
 
 const text = (s: string) => new TextEncoder().encode(s);
 
@@ -34,5 +34,16 @@ describe('password-protected case content', () => {
     expect(open.cover.src).toBe('blob:COVER');
     expect(open.body).toEqual([{ type: 'p', text: 'hello' }, { type: 'img', src: 'blob:ONE', alt: 'a', w: 2, h: 1 }]);
     await expect(openCase('wrong', '/c/en.lock', load, toUrl)).rejects.toThrow();
+  });
+
+  it('never reads an encrypted file from the browser cache without checking: a re-encrypted case has a new key', async () => {
+    const fetchMock = vi.fn(async () => new Response(new Uint8Array([1, 2, 3])));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      expect([...await loadLocked('/cases/x/en.lock')]).toEqual([1, 2, 3]);
+      expect(fetchMock).toHaveBeenCalledWith('/cases/x/en.lock', { cache: 'no-cache' });
+      fetchMock.mockResolvedValueOnce(new Response('', { status: 404 }));
+      await expect(loadLocked('/cases/x/gone.lock')).rejects.toThrow('404');
+    } finally { vi.unstubAllGlobals(); }
   });
 });

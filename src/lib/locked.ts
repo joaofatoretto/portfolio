@@ -43,6 +43,15 @@ export async function openPayload(password: string, sealed: Uint8Array): Promise
   return { key, data: await unseal(key, sealed.slice(SALT_BYTES)) };
 }
 
+/** Fetches an encrypted file. Always revalidated with the server: every run of scripts/lock-case.ts makes a new key,
+ *  so one stale file from the browser's cache next to fresh ones would fail to decrypt and look like a wrong password
+ *  (/cases/ is cached for a week). */
+export async function loadLocked(src: string): Promise<Bytes> {
+  const r = await fetch(src, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${src}: ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
 /** What a protected case keeps encrypted. Image `src`s point at encrypted files (…/01.lock). */
 export type LockedContent<Body> = { problem: string; outcome: string; cover: { src: string; w: number; h: number }; body: Body };
 
