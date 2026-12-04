@@ -226,6 +226,7 @@ describe('a password-protected case', () => {
     at('/work/ssrp-dashboards');
     const dialog = await screen.findByRole('dialog', { name: 'This case study is protected' });
     expect(within(dialog).getByLabelText('Password')).toHaveFocus();
+    expect(within(dialog).getByRole('link', { name: 'All case studies' })).toHaveAttribute('href', '/#work');
     expect(document.documentElement.style.overflow).toBe('hidden');
 
     fireEvent.click(within(dialog).getByRole('button', { name: /Continue without the password/ }));

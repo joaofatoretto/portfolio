@@ -182,7 +182,7 @@ function LockPrompt({ id, value, status, onChange, onSubmit, focus, children }: 
  *  without it" shows the public hero and the same form in a box. Either way the page mounts only after the choice,
  *  so its opening animation plays when the reader can see it. Without JavaScript, the page is the hero and the box. */
 function LockedCase({ c }: { c: Case & { locked: { src: string } } }) {
-  const { ui, cases } = useCopy(), t = ui.case;
+  const { ui, cases } = useCopy(), t = ui.case, localize = useLocalize();
   const [open, setOpen] = useState<Case | null>(null);
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<LockStatus>('idle');
@@ -218,7 +218,7 @@ function LockedCase({ c }: { c: Case & { locked: { src: string } } }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { setAsking(false); return; }
       if (e.key !== 'Tab' || !dialog.current) return;
-      const stops = [...dialog.current.querySelectorAll<HTMLElement>('input, button:not(:disabled)')];
+      const stops = [...dialog.current.querySelectorAll<HTMLElement>('a, input, button:not(:disabled)')];
       const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
       if (e.shiftKey && (at === first || !dialog.current.contains(at))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && (at === last || !dialog.current.contains(at))) { e.preventDefault(); first.focus(); }
@@ -243,6 +243,7 @@ function LockedCase({ c }: { c: Case & { locked: { src: string } } }) {
       } />
       {asking && (
         <div className="case-lock-modal stage" role="dialog" aria-modal="true" aria-labelledby={`${id}-m-h`} ref={dialog}>
+          <a className="back case-lock-back" href={localize('/#work')}><ArrowIcon dir="left" /> {t.all}</a>
           <div className="case-lock-box">
             <span className="label">{fmt(t.study, { n: pad(caseNumber(c, cases)), client: c.client })}</span>
             <LockPrompt id={`${id}-m`} value={value} status={status} onChange={change} onSubmit={submit} focus>
