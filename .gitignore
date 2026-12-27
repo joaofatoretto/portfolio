@@ -35,3 +35,9 @@ Thumbs.db
 # Sales and ads material lives in the private sales repo (../sales), never here
 /docs/sales/
 /docs/google-ads/
+
+# The Jarvis plan (epics and sessions) is local: this repo is public
+/docs/CLAUDE.md
+/docs/epics/
+/docs/sessions/
+/docs/.jarvis-archive/
