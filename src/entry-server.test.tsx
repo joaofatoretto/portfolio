@@ -45,6 +45,13 @@ describe('prerendered HTML (what search engines read before any JavaScript runs)
     expect(out).not.toContain('wa.me');
   });
 
+  it('never shows a visitor the placeholder picture: a result without a case study shows the client’s logo', () => {
+    const hire = { en: render('/hire'), pt: render('/pt-br/hire', 'pt') };
+    for (const out of Object.values(hire)) expect(out).toMatch(/<img class="screen-logo" src="\/logos\/transferencia-segura\.svg"/);
+    const pages = [hire.en, hire.pt, render('/'), render('/pt-br', 'pt'), ...CASES.flatMap(c => [render(`/work/${c.slug}`), render(`/pt-br/work/${c.slug}`, 'pt')])];
+    for (const out of pages) expect(out).not.toMatch(/cover screenshot goes here|aqui entra a capa/i);
+  });
+
   it('shows no signal for an unknown address', () => {
     expect(render('/not-a-page')).toContain('This channel doesn’t exist.');
     expect(render('/work/not-a-case')).toContain('This channel doesn’t exist.');

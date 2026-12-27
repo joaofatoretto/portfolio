@@ -6,6 +6,8 @@ import { TestCard } from './TestCard';
 
 type Props = {
   image?: Image;
+  /** a client's logo file, shown in white when there is no image to show */
+  logo?: string;
   /** shown in the corner while tuning and on hover, e.g. "CH 02·1" */
   channel: string;
   /** used by the test card when there is no image yet */
@@ -19,7 +21,7 @@ type Props = {
 };
 
 /** A picture that behaves like a TV: static until it arrives, then it tunes in. */
-export function Screen({ image, channel, client, n, className = '', apiOut, eager, threshold = 0.4 }: Props) {
+export function Screen({ image, logo, channel, client, n, className = '', apiOut, eager, threshold = 0.4 }: Props) {
   const fid = useId();
   const rootRef = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null), layerRef = useRef<HTMLDivElement>(null);
   const tv = useTV(rootRef, canvasRef, layerRef, fid, { startOff: true });
@@ -31,7 +33,9 @@ export function Screen({ image, channel, client, n, className = '', apiOut, eage
       <div className="screen-layer" ref={layerRef}>
         {image
           ? <img src={image.src} width={image.w} height={image.h} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
-          : <TestCard client={client} n={n} />}
+          : logo
+            ? <img className="screen-logo" src={logo} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+            : <TestCard client={client} n={n} />}
       </div>
       <canvas className="static" ref={canvasRef} aria-hidden="true" />
       <div className="scan" aria-hidden="true" />

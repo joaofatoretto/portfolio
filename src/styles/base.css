@@ -66,6 +66,9 @@ h1, h2, h3 { text-wrap: balance; }
 /* off until it tunes in; a starting state in CSS so the prerendered HTML is the same with or without motion */
 .motion .screen > .screen-layer { opacity: 0; }
 .screen-layer > svg, .screen-layer > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* a client's logo in white, where there is no screenshot to show */
+.screen-layer > .screen-logo { object-fit: contain; padding-inline: 22%; filter: brightness(0) invert(1); }
+.screen-layer:has(> .screen-logo) { background: var(--surface); }
 .screen .scan, .screen .vig { transition: opacity .5s var(--ease-signal); --scan: 0; --vig: 0; }
 .screen.tuning .scan { --scan: .35; }
 .screen.tuning .vig { --vig: .8; }

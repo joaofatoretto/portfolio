@@ -15,10 +15,12 @@ function ProofCard({ c, n }: { c: Card; n: number }) {
   const { cases, hire } = useCopy(), localize = useLocalize();
   const screen = useRef<TVApi | null>(null);
   const cs = 'slug' in c ? caseBySlug(c.slug, cases) : undefined;
+  // a result without a case study has no picture: its client's logo stands in
+  const logo = cs ? undefined : hire.trust.clients.find(t => t.name === c.client)?.logo;
   const flick = () => { const s = screen.current; if (FINE_POINTER && s && s.tuned && !s.busy()) s.play(TL.flick); };
   const body = (
     <>
-      <Screen className="proof-shot" image={cs?.card} channel={cs ? `CH 02·${caseNumber(cs, cases)}` : 'CH 02'} client={c.client} n={cs ? caseNumber(cs, cases) : n} apiOut={screen} />
+      <Screen className="proof-shot" image={cs?.card} logo={logo} channel={cs ? `CH 02·${caseNumber(cs, cases)}` : 'CH 02'} client={c.client} n={cs ? caseNumber(cs, cases) : n} apiOut={screen} />
       <Scramble text={c.n} />
       <p className="proof-what">{c.what}</p>
       <span className="proof-who"><span className="label">{c.client} · {c.kind}</span>{cs && <span className="arrow" aria-hidden="true"><ArrowIcon /></span>}</span>
